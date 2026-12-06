@@ -3,7 +3,7 @@
 
 import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {Text, useWindowDimensions, View, type LayoutChangeEvent} from 'react-native';
+import {BackHandler, Image, Text, useWindowDimensions, View, type LayoutChangeEvent} from 'react-native';
 import {KeyboardAwareScrollView} from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
@@ -17,6 +17,7 @@ import {usePreventDoubleTap} from '@hooks/utils';
 import IntuneManager from '@managers/intune_manager';
 import Background from '@screens/background';
 import {navigateBack, navigateToScreen} from '@screens/navigation';
+import {isServerLocked, smartSetterGoogleLogin} from '@utils/smartsetter';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
@@ -65,6 +66,12 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
         marginBottom: 12,
         ...typography('Body', 200, 'Regular'),
     },
+    logo: {
+        width: 48,
+        height: 48,
+        borderRadius: 10,
+        marginBottom: 24,
+    },
     linkSentContainer: {
         flex: 1,
         justifyContent: 'center',
@@ -98,6 +105,17 @@ const LoginOptions = ({
     const [magicLinkSent, setMagicLinkSent] = useState(false);
 
     const description = useMemo(() => {
+        if (isServerLocked) {
+            // SmartSetter Chat: show the (fixed) server address instead of generic help text
+            return (
+                <Text
+                    style={styles.subheader}
+                    testID='login_options.description.server'
+                >
+                    {serverUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}
+                </Text>
+            );
+        }
         if (hasLoginForm) {
             return (
                 <FormattedText
@@ -126,7 +144,7 @@ const LoginOptions = ({
                 defaultMessage="You can't log in to your account yet. At least one login option must be configured. Contact your System Admin for assistance."
             />
         );
-    }, [hasLoginForm, numberSSOs, styles.subheader]);
+    }, [hasLoginForm, numberSSOs, serverUrl, styles.subheader]);
 
     const goToSso = usePreventDoubleTap(useCallback((ssoType: string) => {
         navigateToScreen(Screens.SSO, {config, extra, isModal, launchError, launchType, license, theme, ssoType, serverDisplayName, serverUrl});
@@ -145,7 +163,16 @@ const LoginOptions = ({
 
     const animatedStyles = useScreenTransitionAnimation(!isModal);
 
-    useAndroidHardwareBackHandler(Screens.LOGIN, navigateBack);
+    // SmartSetter Chat: the server screen under the login screen is only a connecting screen, so
+    // the back button leaves the app instead of going back to it.
+    const onBack = useCallback(() => {
+        if (isServerLocked && !isModal) {
+            BackHandler.exitApp();
+            return;
+        }
+        navigateBack();
+    }, [isModal]);
+    useAndroidHardwareBackHandler(Screens.LOGIN, onBack);
 
     let additionalContainerStyle;
     if (!contentFillScreen && (numberSSOs < 3 || !hasLoginForm || (isTablet && dimensions.height > dimensions.width))) {
@@ -208,33 +235,72 @@ const LoginOptions = ({
                         onLayout={onLayout}
                         style={styles.centered}
                     >
+                        {isServerLocked &&
+                        <Image
+                            source={require('@assets/images/logo.png')}
+                            style={styles.logo}
+                            testID='login_options.logo'
+                        />
+                        }
                         {title}
                         {description}
-                        {hasLoginForm &&
-                        <Form
-                            config={config}
-                            extra={extra}
-                            isModal={isModal}
-                            license={license}
-                            launchError={launchError}
-                            launchType={launchType}
-                            theme={theme}
-                            serverDisplayName={serverDisplayName}
-                            serverUrl={serverUrl}
-                            setMagicLinkSent={setMagicLinkSent}
-                        />
-                        }
-                        {optionsSeparator}
-                        {numberSSOs > 0 &&
-                        <SsoOptions
-                            goToSso={goToSso}
-                            ssoOnly={!hasLoginForm}
-                            ssoOptions={ssoOptions}
-                            theme={theme}
-                            isIntuneEnabled={IntuneManager.isIntuneEnabledForConfigAndLicense(config, license)}
-                            intuneAuthService={config.IntuneAuthService}
-                        />
-                        }
+                        {smartSetterGoogleLogin ? (
+                            <>
+                                {numberSSOs > 0 &&
+                                <SsoOptions
+                                    goToSso={goToSso}
+                                    ssoOnly={!hasLoginForm}
+                                    ssoOptions={ssoOptions}
+                                    theme={theme}
+                                    isIntuneEnabled={IntuneManager.isIntuneEnabledForConfigAndLicense(config, license)}
+                                    intuneAuthService={config.IntuneAuthService}
+                                />
+                                }
+                                {optionsSeparator}
+                                {hasLoginForm &&
+                                <Form
+                                    config={config}
+                                    extra={extra}
+                                    isModal={isModal}
+                                    license={license}
+                                    launchError={launchError}
+                                    launchType={launchType}
+                                    theme={theme}
+                                    serverDisplayName={serverDisplayName}
+                                    serverUrl={serverUrl}
+                                    setMagicLinkSent={setMagicLinkSent}
+                                />
+                                }
+                            </>
+                        ) : (
+                            <>
+                                {hasLoginForm &&
+                                <Form
+                                    config={config}
+                                    extra={extra}
+                                    isModal={isModal}
+                                    license={license}
+                                    launchError={launchError}
+                                    launchType={launchType}
+                                    theme={theme}
+                                    serverDisplayName={serverDisplayName}
+                                    serverUrl={serverUrl}
+                                    setMagicLinkSent={setMagicLinkSent}
+                                />
+                                }
+                                {optionsSeparator}
+                                {numberSSOs > 0 &&
+                                <SsoOptions
+                                    goToSso={goToSso}
+                                    ssoOnly={!hasLoginForm}
+                                    ssoOptions={ssoOptions}
+                                    theme={theme}
+                                    isIntuneEnabled={IntuneManager.isIntuneEnabledForConfigAndLicense(config, license)}
+                                    intuneAuthService={config.IntuneAuthService}
+                                />
+                                }
+                            </>
+                        )}
                     </View>
                 </KeyboardAwareScrollView>
             </Animated.View>

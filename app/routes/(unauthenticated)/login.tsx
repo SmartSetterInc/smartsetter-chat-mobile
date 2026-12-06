@@ -10,14 +10,18 @@ import {usePropsFromParams} from '@hooks/props_from_params';
 import NetworkManager from '@managers/network_manager';
 import LoginScreen, {type LoginOptionsProps} from '@screens/login';
 import {navigateBack} from '@screens/navigation';
+import {isServerLocked} from '@utils/smartsetter';
 
 export default function LoginRoute() {
     const navigation = useNavigation();
     const {theme: themeProp, isModal, isStackRoot, serverUrl, ...props} = usePropsFromParams<LoginOptionsProps & {isStackRoot?: boolean; isModal?: boolean}>();
     const theme = useThemeByAppearanceWithDefault(themeProp);
 
+    // SmartSetter Chat: no back button to the server screen (the app has one fixed server)
+    const lockedRoot = isServerLocked && !isStackRoot;
     useNavigationHeader({
-        showWhenPushed: true,
+        showWhenPushed: !lockedRoot,
+        gestureEnabled: lockedRoot ? false : undefined,
         showWhenRoot: false,
         animation: isModal ? 'slide_from_bottom' : 'none',
         headerOptions: isStackRoot ? getLoginModalHeaderOptions(theme, navigateBack, 'close.login.button') : getLoginFlowHeaderOptions(theme),

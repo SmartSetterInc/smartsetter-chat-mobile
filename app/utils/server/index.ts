@@ -7,6 +7,7 @@ import {Screens, Sso, SupportedServer, Launch} from '@constants';
 import {navigateToScreen} from '@screens/navigation';
 import {getErrorMessage} from '@utils/errors';
 import {isMinimumServerVersion} from '@utils/helpers';
+import {smartSetterGoogleLogin} from '@utils/smartsetter';
 import {tryOpenURL} from '@utils/url';
 
 import type ServersModel from '@typings/database/models/app/servers';
@@ -66,6 +67,10 @@ export function loginOptions(config: ClientConfig, license: ClientLicense) {
         googleEnabled = config.EnableSignUpWithGoogle === 'true' && isLicensed;
         o365Enabled = config.EnableSignUpWithOffice365 === 'true' && isLicensed && license.Office365OAuth === 'true';
         openIdEnabled = config.EnableSignUpWithOpenId === 'true' && isLicensed;
+    }
+    if (smartSetterGoogleLogin) {
+        // SmartSetter Chat: Google sign-in goes through our plugin's gateway, not Mattermost's licensed SSO
+        googleEnabled = true;
     }
     const ldapEnabled = isLicensed && config.EnableLdap === 'true' && license.LDAP === 'true';
     const hasLoginForm = config.EnableSignInWithEmail === 'true' || config.EnableSignInWithUsername === 'true' || ldapEnabled;

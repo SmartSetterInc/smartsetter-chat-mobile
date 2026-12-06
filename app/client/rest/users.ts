@@ -49,7 +49,7 @@ export interface ClientUsersMix {
     updateCustomStatus: (customStatus: UserCustomStatus) => Promise<{status: string}>;
     unsetCustomStatus: () => Promise<{status: string}>;
     removeRecentCustomStatus: (customStatus: UserCustomStatus) => Promise<{status: string}>;
-    exchangeSsoLoginCode: (loginCode: string, codeVerifier: string, state: string) => Promise<{token: string; csrf: string}>;
+    exchangeSsoLoginCode: (loginCode: string, codeVerifier: string, state: string, exchangeUrl?: string) => Promise<{token: string; csrf: string}>;
     getUserLoginType: (loginId: string, deviceId?: string) => Promise<{auth_service: LoginType; is_deactivated: boolean}>;
 }
 
@@ -461,7 +461,8 @@ const ClientUsers = <TBase extends Constructor<ClientBase>>(superclass: TBase) =
         );
     };
 
-    exchangeSsoLoginCode = async (loginCode: string, codeVerifier: string, state: string) => {
+    // exchangeUrl: SmartSetter Chat's Google gateway has its own exchange endpoint in our plugin
+    exchangeSsoLoginCode = async (loginCode: string, codeVerifier: string, state: string, exchangeUrl?: string) => {
         const body = {
             login_code: loginCode,
             code_verifier: codeVerifier,
@@ -470,7 +471,7 @@ const ClientUsers = <TBase extends Constructor<ClientBase>>(superclass: TBase) =
 
         // Intentionally no-cache
         const resp = await this.doFetch(
-            `${this.getUsersRoute()}/login/sso/code-exchange`,
+            exchangeUrl || `${this.getUsersRoute()}/login/sso/code-exchange`,
             {method: 'post', body, headers: {'Cache-Control': 'no-store'}},
             false,
         );

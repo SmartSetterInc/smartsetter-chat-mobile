@@ -19,6 +19,7 @@ import EphemeralStore from '@store/ephemeral_store';
 import {getFullErrorMessage, isErrorWithUrl} from '@utils/errors';
 import {isMinimumLicenseTier} from '@utils/helpers';
 import {getIntuneErrorMessage} from '@utils/intune_errors';
+import {smartSetterGoogleExchangePath, smartSetterGoogleLogin, smartSetterGoogleLoginUrl} from '@utils/smartsetter';
 
 import SSOAuthentication from './sso_authentication';
 import SSOAuthenticationWithExternalBrowser from './sso_authentication_with_external_browser';
@@ -70,7 +71,8 @@ const SSO = ({
 
     switch (ssoType) {
         case Sso.GOOGLE: {
-            loginUrl = `${serverUrl}/oauth/google/mobile_login`;
+            // SmartSetter Chat: our plugin's Google gateway (returns a one-time login code, PKCE)
+            loginUrl = smartSetterGoogleLogin ? smartSetterGoogleLoginUrl(serverUrl) : `${serverUrl}/oauth/google/mobile_login`;
             break;
         }
         case Sso.GITLAB: {
@@ -149,14 +151,15 @@ const SSO = ({
 
     const doSSOCodeExchange = useCallback(async (loginCode: string, samlChallenge: {codeVerifier: string; state: string}) => {
         const preauthSecret = EphemeralStore.getPendingPreauthSecret(serverUrl) ?? await getPreauthSecret(serverUrl);
-        const result: LoginActionResponse = await ssoLoginWithCodeExchange(serverUrl, serverDisplayName, config.DiagnosticId!, loginCode, samlChallenge, preauthSecret);
+        const exchangeUrl = ssoType === Sso.GOOGLE && smartSetterGoogleLogin ? smartSetterGoogleExchangePath : undefined;
+        const result: LoginActionResponse = await ssoLoginWithCodeExchange(serverUrl, serverDisplayName, config.DiagnosticId!, loginCode, samlChallenge, preauthSecret, exchangeUrl);
         if (result?.error && result.failed) {
             onLoadEndError(result.error);
             return;
         }
         EphemeralStore.clearPendingPreauthSecret(serverUrl);
         goToHome(result.error);
-    }, [config.DiagnosticId, goToHome, onLoadEndError, serverDisplayName, serverUrl]);
+    }, [config.DiagnosticId, goToHome, onLoadEndError, serverDisplayName, serverUrl, ssoType]);
 
     const animatedStyles = useScreenTransitionAnimation(!isModal);
 

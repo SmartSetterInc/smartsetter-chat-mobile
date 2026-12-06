@@ -28,11 +28,13 @@ import EphemeralStore from '@store/ephemeral_store';
 import {getErrorMessage, preauthSecretInvalidMessage} from '@utils/errors';
 import {canReceiveNotifications} from '@utils/push_proxy';
 import {getLoginScreen, loginOptions} from '@utils/server';
+import {isServerLocked, lockedServerName, lockedServerUrl} from '@utils/smartsetter';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {getServerUrlAfterRedirect, isValidUrl, sanitizeUrl} from '@utils/url';
 
 import ServerForm from './form';
 import ServerHeader from './header';
+import LockedServer from './locked';
 
 import type {DeepLinkWithData, LaunchProps} from '@typings/launch';
 
@@ -101,6 +103,14 @@ const Server = ({
         let serverName: string | undefined = defaultDisplayName || managedConfig?.serverName || LocalConfig.DefaultServerName;
         let serverUrl: string | undefined = defaultServerUrl || managedConfig?.serverUrl || LocalConfig.DefaultServerUrl;
         let autoconnect = managedConfig?.allowOtherServers === 'false' || LocalConfig.AutoSelectServerUrl;
+
+        if (isServerLocked) {
+            // SmartSetter Chat: one fixed server; deep links to other servers are ignored
+            setUrl(lockedServerUrl);
+            setDisplayName(lockedServerName);
+            handleConnect(lockedServerUrl);
+            return;
+        }
 
         if (launchType === Launch.DeepLink || launchType === Launch.AddServerFromDeepLink) {
             const deepLinkServerUrl = (extra as DeepLinkWithData).data?.serverUrl;
@@ -440,6 +450,24 @@ const Server = ({
             canReceiveNotifications(headRequest.url, pushProxyVerification, intl);
         }, 1000);
     };
+
+    if (isServerLocked) {
+        return (
+            <View
+                style={styles.flex}
+                testID='server.screen'
+            >
+                <Background theme={theme}/>
+                <LockedServer
+                    connecting={connecting}
+                    error={urlError}
+                    onRetry={() => handleConnect(lockedServerUrl)}
+                    serverName={lockedServerName}
+                    theme={theme}
+                />
+            </View>
+        );
+    }
 
     return (
         <View

@@ -1,0 +1,15 @@
+{
+  "extension.no_memberships.description": "To share content, you'll need to be a member of a team on SmartSetter Chat.",
+  "extension.no_servers.description": "To share content, you'll need to be logged in to SmartSetter Chat.",
+  "invite_people_to_team.message": "Here’s a link to collaborate and communicate with us on SmartSetter Chat.",
+  "mobile.calls_mic_error": "To participate, open Settings to grant SmartSetter Chat access to your microphone.",
+  "mobile.calls.foreground_service.channel_name": "SmartSetter Chat calls",
+  "mobile.calls.foreground_service.title": "SmartSetter Chat",
+  "mobile.managed.not_secured.android": "This device must be secured with a screen lock to use SmartSetter Chat.",
+  "mobile.managed.not_secured.ios": "This device must be secured with biometrics or passcode to use SmartSetter Chat.\n\nGo to Settings > Face ID & Passcode.",
+  "mobile.server_upgrade.description": "\nA server upgrade is required to use the SmartSetter Chat app. Please ask your System Administrator for details.\n",
+  "rate.title": "Enjoying SmartSetter Chat?",
+  "share_extension.channel_error": "You are not a member of a team on the selected server. Select another server or open SmartSetter Chat to join a team.",
+  "mobile.login_options.heading": "Log in to SmartSetter Chat",
+  "mobile.login_options.google": "Continue with Google"
+}

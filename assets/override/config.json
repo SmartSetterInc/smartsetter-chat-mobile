@@ -1,0 +1,23 @@
+{
+    "AuthUrlScheme": "smartsetterchat-auth://",
+    "AuthUrlSchemeDev": "smartsetterchat-auth://",
+    "DefaultServerUrl": "https://chat.smartsetter.io",
+    "DefaultServerName": "SmartSetter Chat",
+    "AutoSelectServerUrl": true,
+    "LockServerUrl": true,
+    "SmartSetterGoogleLogin": true,
+    "SmartSetterGoogleLoginPath": "/plugins/io.smartsetter.chat/google/login?mobile=1",
+    "SmartSetterGoogleExchangePath": "/plugins/io.smartsetter.chat/google/mobile/exchange",
+    "PushPlatformAndroid": "smartsetter_android",
+    "PushPlatformIos": "smartsetter_ios",
+    "WebsiteURL": "https://chat.smartsetter.io",
+    "ServerNoticeURL": "https://github.com/mattermost/mattermost/blob/master/NOTICE.txt",
+    "MobileNoticeURL": "https://github.com/SmartSetterInc/smartsetter-chat-mobile/blob/main/NOTICE.txt",
+    "RudderApiKey": "",
+    "SentryEnabled": false,
+    "SentryDsnIos": "",
+    "SentryDsnAndroid": "",
+    "ShowReview": false,
+    "ShowOnboarding": false,
+    "CollectNetworkMetrics": false
+}

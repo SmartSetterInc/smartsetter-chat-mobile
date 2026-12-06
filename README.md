@@ -1,3 +1,37 @@
+# SmartSetter Chat for iPhone and Android
+
+The phone apps for [SmartSetter Chat](https://chat.smartsetter.io), SmartSetter Inc's team chat.
+This repository is a rebranded build of the open-source
+[Mattermost Mobile](https://github.com/mattermost/mattermost-mobile) app (Apache 2.0), based on
+**v2.46.2** (works with Mattermost servers 11.7.0 and newer; our server runs 12.1.1).
+
+What is different from the Mattermost app:
+
+- Name **SmartSetter Chat**, app id **io.smartsetter.chat** on iOS and Android (share extension
+  `io.smartsetter.chat.MattermostShare`, notification service `io.smartsetter.chat.NotificationService`,
+  app group `group.io.smartsetter.chat`), our icons, splash and colours (`smartsetter/make-assets.py`).
+- Locked to **https://chat.smartsetter.io**: no server screen, no "Add a server"
+  (`assets/override/config.json`: `DefaultServerUrl`, `LockServerUrl`; code in `app/utils/smartsetter.ts`).
+- **Continue with Google** on the login screen, through the SmartSetter plugin's Google gateway
+  (`/plugins/io.smartsetter.chat/google/login?mobile=1`, one-time login code + PKCE, exchanged at
+  `/plugins/io.smartsetter.chat/google/mobile/exchange`). Mattermost's own Google SSO needs a paid license.
+- Push notifications through **our own push proxy** (mattermost-push-proxy on the chat server) with the platform ids
+  `smartsetter_ios` and `smartsetter_android` (Mattermost's free test push service only serves the
+  official apps).
+- No telemetry to Mattermost (no Rudder key, Sentry off, report-a-problem goes to admin@smartsetter.io).
+- URL schemes `smartsetterchat://` (deep links) and `smartsetterchat-auth://` (sign-in callback).
+
+Builds run on GitHub Actions only (`.github/workflows/build.yml`, Actions -> build -> Run workflow):
+Android release AAB + APK, an Android emulator run with screenshots, an iOS simulator build with
+screenshots, and (once the Apple and Google secrets exist) a signed IPA, TestFlight and Play internal
+testing uploads. Store setup, secrets and review notes: [docs/stores.md](docs/stores.md).
+
+Updating to a new Mattermost release: `git fetch upstream --tags && git merge <tag>`, then
+`python3 smartsetter/rebrand.py && python3 smartsetter/make-assets.py`, check the diff and run the
+workflow.
+
+---
+
 # Mattermost Mobile v2
 
 - **Minimum Server versions:** Current ESR version (11.7.0+)
