@@ -1,5 +1,7 @@
-// Copyright (c) 2026-present SmartSetter Inc. All Rights Reserved.
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
+
+// SmartSetter Chat (SmartSetter Inc) addition.
 
 // SmartSetter Chat: shown instead of the server form. The app connects to its one server by
 // itself; people only see this for a moment, or with a retry button when the connection fails.

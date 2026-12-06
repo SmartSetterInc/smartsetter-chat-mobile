@@ -327,7 +327,10 @@ const Server = ({
             cancelPing = undefined;
         };
 
-        const headRequest = await getServerUrlAfterRedirect(pingUrl, !retryWithHttp, preauthSecret.trim() || undefined);
+        // SmartSetter Chat: the root address is the server (the web app moved to /app, but the API,
+        // websocket and plugin routes all answer at the root). Following redirects from "/" could land
+        // on /app for some user agents, so the fixed address is used as it is.
+        const headRequest = isServerLocked ? {url: sanitizeUrl(pingUrl), error: undefined} : await getServerUrlAfterRedirect(pingUrl, !retryWithHttp, preauthSecret.trim() || undefined);
         if (!headRequest.url) {
             cancelPing();
             if (retryWithHttp) {

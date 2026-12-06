@@ -1,12 +1,13 @@
-// Copyright (c) 2026-present SmartSetter Inc. All Rights Reserved.
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
+
+// SmartSetter Chat (SmartSetter Inc) addition.
 
 // SmartSetter Chat build settings (assets/override/config.json). The app is locked to one
 // server, so people never type a server address, and it offers Sign in with Google through our
 // plugin's gateway (Google SSO built into Mattermost needs a paid license).
 
 import LocalConfig from '@assets/config.json';
-
 import {sanitizeUrl} from '@utils/url';
 
 type SmartSetterConfig = {
