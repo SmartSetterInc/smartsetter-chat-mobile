@@ -65,9 +65,7 @@ const Preferences = {
     ADVANCED_SEND_ON_CTRL_ENTER: 'send_on_ctrl_enter',
     ATTACH_APP_LOGS: 'attach_app_logs',
     THEMES: {
-        // SmartSetter Chat: Slack Aubergine, the same theme the server gives every user
-        // (smartsetter-chat branding/theme.json); the default before sign-in in light mode.
-        smartsetter: {
+        smartsetter: { // SmartSetter Chat: Aubergine, same as the server's branding/theme.json; default light theme
             type: 'SmartSetter',
             sidebarBg: '#4a154b',
             sidebarText: '#ffffff',
