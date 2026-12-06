@@ -166,6 +166,7 @@ const themeTypeMap: ThemeTypeMap = {
     Quartz: 'quartz',
     Indigo: 'indigo',
     Onyx: 'onyx',
+    SmartSetter: 'smartsetter',
     custom: 'custom',
 };
 

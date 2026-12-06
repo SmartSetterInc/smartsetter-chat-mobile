@@ -69,7 +69,8 @@ jobs:
             app/utils/smartsetter.ts app/constants/device.ts app/screens/server/index.tsx app/screens/server/locked.tsx \
             app/screens/login/index.tsx app/screens/sso/index.tsx "app/routes/(unauthenticated)/login.tsx" \
             app/utils/server/index.ts app/client/rest/users.ts app/actions/remote/session.ts \
-            app/screens/home/channel_list/channel_list.tsx app/screens/select_team/header.tsx
+            app/screens/home/channel_list/channel_list.tsx app/screens/select_team/header.tsx \
+            app/constants/preferences.ts app/context/theme/index.tsx app/utils/theme/index.ts
 
   android:
     name: Android (release AAB + APK)
@@ -123,7 +124,7 @@ jobs:
           rm -f android/app/smartsetter-upload.jks
           ls -la out
           # which key signed it (upload key or the public debug key)
-          keytool -printcert -jarfile out/*.apk | grep -E "Owner|SHA256:" | head -2 || true
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs out/*.apk | grep -E "DN:|SHA-256" | head -2 || true
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -194,7 +195,7 @@ jobs:
           path: out/*
           retention-days: 30
       - name: applesimutils (allows notifications before launch)
-        run: brew tap wix/brew && brew install applesimutils || true
+        run: brew tap wix/brew && brew trust wix/brew && brew install applesimutils || true
       - name: simulator, install, open, screenshots
         run: bash smartsetter/ci-ios-sim.sh ios/build/Release-iphonesimulator/Mattermost.app screenshots
       - uses: actions/upload-artifact@v4

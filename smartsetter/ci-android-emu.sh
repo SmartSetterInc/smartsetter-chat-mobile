@@ -11,6 +11,9 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+# Chrome (used for "Continue with Google") must not show its first-run screens on the emulator
+adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+adb shell am set-debug-app --persistent com.android.chrome || true
 adb install -r -g "$APK" || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
@@ -48,7 +51,33 @@ print((x1 + x2) // 2, (y1 + y2) // 2)
 EOF
 read -r GX GY < /tmp/google-xy
 adb shell input tap "$GX" "$GY"
-sleep 20
+# If Chrome still shows a first-run screen, get past it without signing in to anything
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1 && adb pull /sdcard/ui2.xml /tmp/ui2.xml >/dev/null 2>&1 || return 1
+  python3 - "$1" /tmp/ui2.xml > /tmp/tap-xy <<'EOF' || return 1
+import re, sys
+want, xml = sys.argv[1], open(sys.argv[2], encoding='utf-8').read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    if f'text="{want}"' in n:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        sys.exit(0)
+sys.exit(1)
+EOF
+  read -r TX TY < /tmp/tap-xy && adb shell input tap "$TX" "$TY" && echo "tapped $1"
+}
+for i in 1 2 3 4; do
+  sleep 6
+  tap_text "Use without an account" || tap_text "Accept & continue" || tap_text "No thanks" || tap_text "Got it" || true
+done
+sleep 8
 adb exec-out screencap -p > "$OUT/android-3-google.png"
+adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb pull /sdcard/ui3.xml "$OUT/android-google-ui.xml" >/dev/null 2>&1 || true
 adb shell dumpsys activity activities | grep -iE "mResumedActivity|topResumedActivity" > "$OUT/android-google-activity.txt" || true
+if grep -qiE "accounts.google.com|Sign in with Google|Choose an account|Email or phone" "$OUT/android-google-ui.xml"; then
+  echo "Google sign-in page opened from the app"
+else
+  echo "::warning::Google sign-in page not detected after tapping Continue with Google (see android-3-google.png)"
+fi
 echo "login screen OK"
