@@ -69,24 +69,33 @@ final class StoreShots: XCTestCase {
         app.launchEnvironment["TZ"] = "America/New_York"
         app.launch()
 
-        // 1. login screen (the app connects to chat.smartsetter.io by itself)
-        let user = el("login_form.username.input")
+        // 1. login screen (the app connects to chat.smartsetter.io by itself). The inputs are wrapped:
+        // XCUITest sees "Other" elements labelled "Email or Username" / "<icon>, Password".
+        let user = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Email or Username'")).firstMatch
         XCTAssertTrue(user.waitForExistence(timeout: 90), "login form")
         sleep(3)
         shot("0-login")
 
-        user.tap()
-        user.typeText(env["SHOTS_USER"] ?? "")
-        let pw = el("login_form.password.input")
-        pw.tap()
-        let secure = app.secureTextFields.firstMatch
-        (secure.exists ? secure : pw).typeText(env["SHOTS_PASSWORD"] ?? "")
+        user.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(1)
+        app.typeText(env["SHOTS_USER"] ?? "")
+        let pw = app.descendants(matching: .other).matching(NSPredicate(format: "label ENDSWITH 'Password'")).firstMatch
+        pw.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        sleep(1)
+        app.typeText(env["SHOTS_PASSWORD"] ?? "")
+        sleep(1)
         let signIn = el("login_form.signin.button")
-        if signIn.exists { signIn.tap() } else { app.keyboards.buttons["Return"].tap() }
+        if signIn.exists && signIn.isEnabled {
+            signIn.tap()
+        } else {
+            app.typeText("\n")
+        }
 
         // 2. home: channel list
         let sales = el(".channel_item.sales-floor")
-        XCTAssertTrue(sales.waitForExistence(timeout: 90), "channel list after sign-in")
+        let signedIn = sales.waitForExistence(timeout: 90)
+        if !signedIn { shot("x-after-sign-in") }
+        XCTAssertTrue(signedIn, "channel list after sign-in")
         sleep(6)
         shot("1-channels")
 
