@@ -7,6 +7,7 @@
 // iPad 13" = 2064x2752). Never prints the password.
 // Env (xcodebuild TEST_RUNNER_ prefix): SHOTS_USER, SHOTS_PASSWORD, SHOTS_OUT (host folder), SHOTS_PREFIX.
 
+import UIKit
 import XCTest
 
 final class StoreShots: XCTestCase {
@@ -36,17 +37,31 @@ final class StoreShots: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
     }
 
-    // Tap a wrapped input until the software keyboard is up (typeText needs keyboard focus).
-    func focus(_ e: XCUIElement) {
-        for dx in [0.3, 0.5, 0.15] {
-            e.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.6)).tap()
-            if app.keyboards.firstMatch.waitForExistence(timeout: 4) {
+    // The login inputs sit inside accessibility wrappers, so XCUITest can't see the focused text field
+    // and typeText fails. Put the text on the shared pasteboard instead and use the edit menu's Paste.
+    func enter(_ e: XCUIElement, _ text: String, _ tag: String) {
+        UIPasteboard.general.string = text
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
+        sleep(2)
+        shot("dbg-\(tag)-focus")
+        for attempt in 0..<3 {
+            let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Paste'")).firstMatch
+            if paste.waitForExistence(timeout: 3) {
+                paste.tap()
+                sleep(1)
                 return
             }
+            // second tap on a focused empty field shows the edit menu; a long press as fallback
+            if attempt == 0 {
+                e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
+            } else {
+                e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).press(forDuration: 1.2)
+            }
+            sleep(1)
         }
-        let tf = app.textFields.firstMatch
-        if tf.exists { tf.tap() }
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 4)
+        shot("dbg-\(tag)-no-paste")
+        // last resort: software keyboard typing
+        if app.keyboards.firstMatch.exists { app.typeText(text) }
     }
 
     func back() {
@@ -89,17 +104,17 @@ final class StoreShots: XCTestCase {
         sleep(3)
         shot("0-login")
 
-        focus(user)
-        app.typeText(env["SHOTS_USER"] ?? "")
+        enter(user, env["SHOTS_USER"] ?? "", "user")
         let pw = app.descendants(matching: .other).matching(NSPredicate(format: "label ENDSWITH 'Password'")).firstMatch
-        focus(pw)
-        app.typeText(env["SHOTS_PASSWORD"] ?? "")
+        enter(pw, env["SHOTS_PASSWORD"] ?? "", "password")
+        UIPasteboard.general.string = ""
         sleep(1)
         let signIn = el("login_form.signin.button")
+        shot("dbg-filled")
         if signIn.exists && signIn.isEnabled {
             signIn.tap()
         } else {
-            app.typeText("\n")
+            app.buttons["Log In"].firstMatch.tap()
         }
 
         // 2. home: channel list
