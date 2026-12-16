@@ -62,6 +62,22 @@ final class StoreShots: XCTestCase {
         if bar.exists { bar.tap(); sleep(1) }
     }
 
+    // iOS offers to save the password after sign-in; that sheet covers the screen.
+    func dismissSavePassword() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<4 {
+            for host in [app!, springboard] {
+                let b = host.buttons["Not Now"]
+                if b.exists {
+                    b.tap()
+                    sleep(1)
+                    return
+                }
+            }
+            sleep(2)
+        }
+    }
+
     func hit(_ e: XCUIElement) {
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
@@ -122,6 +138,7 @@ final class StoreShots: XCTestCase {
         // 2. home: channel list
         let sales = el(".channel_item.sales-floor")
         let signedIn = sales.waitForExistence(timeout: 90)
+        dismissSavePassword()
         if !signedIn { shot("x-after-sign-in") }
         XCTAssertTrue(signedIn, "channel list after sign-in")
         sleep(6)
