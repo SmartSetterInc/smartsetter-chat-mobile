@@ -1,0 +1,70 @@
+name: store screenshots
+
+# App Store screenshots of the REAL SmartSetter Chat app (not the web app): installs the simulator
+# build from a finished "build" run on an iPhone 6.9" (1320 x 2868) and an iPad 13" (2064 x 2752)
+# simulator and drives it with XCUITest (smartsetter/store-shots). Signs in with a TEMPORARY demo
+# account whose username/password are put in the secrets SHOTS_USER / SHOTS_PASSWORD only while a
+# demo team with made-up people exists on the server (never real staff or clients); the secrets and
+# the demo team are removed right after. Runs by hand only.
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Run id of a successful 'build' run (its ios-simulator artifact is used)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  shots:
+    name: iPhone 6.9" + iPad 13" screenshots
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the demo account secrets exist
+        env:
+          SHOTS_USER: ${{ secrets.SHOTS_USER }}
+          SHOTS_PASSWORD: ${{ secrets.SHOTS_PASSWORD }}
+        run: |
+          [ -n "$SHOTS_USER" ] && [ -n "$SHOTS_PASSWORD" ] || { echo "::error::SHOTS_USER / SHOTS_PASSWORD not set (only set while the demo team exists)"; exit 1; }
+      - name: Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+          xcrun simctl list devices available | grep -E "Pro Max|iPad Pro 13" | head
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-simulator
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: app
+      - name: unzip the app, tools
+        run: |
+          cd app && ditto -x -k SmartSetterChat-simulator.app.zip . && ls
+          brew install xcodegen
+          brew tap wix/brew && brew trust wix/brew && brew install applesimutils || true
+      - name: iPhone 6.9"
+        env:
+          SHOTS_USER: ${{ secrets.SHOTS_USER }}
+          SHOTS_PASSWORD: ${{ secrets.SHOTS_PASSWORD }}
+        run: bash smartsetter/store-shots/run.sh app/Mattermost.app shots iphone
+      - name: iPad 13"
+        if: always()
+        env:
+          SHOTS_USER: ${{ secrets.SHOTS_USER }}
+          SHOTS_PASSWORD: ${{ secrets.SHOTS_PASSWORD }}
+        run: bash smartsetter/store-shots/run.sh app/Mattermost.app shots ipad
+      - name: sizes
+        if: always()
+        run: |
+          for f in shots/*.png shots/attachments-*/*.png; do [ -f "$f" ] && echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"; done || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: shots/
+          retention-days: 3

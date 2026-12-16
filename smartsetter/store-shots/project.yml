@@ -1,0 +1,41 @@
+# XcodeGen spec for the App Store screenshot runner (smartsetter/store-shots/run.sh). The host app is
+# empty: the UI test drives the installed SmartSetter Chat app by its bundle id.
+name: StoreShots
+options:
+  bundleIdPrefix: io.smartsetter.storeshots
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  ShotsHost:
+    type: application
+    platform: iOS
+    sources: [Host]
+    info:
+      path: Host/Info.plist
+      properties:
+        UILaunchScreen: {}
+        CFBundleDisplayName: ShotsHost
+  StoreShotsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: ShotsHost
+    dependencies:
+      - target: ShotsHost
+schemes:
+  StoreShots:
+    build:
+      targets:
+        ShotsHost: all
+        StoreShotsUITests: [test]
+    test:
+      targets: [StoreShotsUITests]
