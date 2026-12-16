@@ -32,6 +32,8 @@ print(best[1]); print(best[2], best[0][0], file=sys.stderr)
 EOF
 )
 echo "simulator: $UDID"
+# software keyboard (XCUITest typeText needs keyboard focus; the hardware keyboard hides it)
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl ui "$UDID" appearance light || true
@@ -40,6 +42,10 @@ xcrun simctl install "$UDID" "$APP"
 if command -v applesimutils >/dev/null; then
   applesimutils --byId "$UDID" --bundle "$BUNDLE" --setPermissions notifications=YES,photos=YES,camera=YES,microphone=YES || true
 fi
+
+# warm-up launch (the first launch on a fresh simulator can exceed XCUITest's launch timeout)
+SIMCTL_CHILD_TZ=America/New_York xcrun simctl launch "$UDID" "$BUNDLE" || true
+sleep 45
 
 cd "$HERE"
 xcodegen generate --quiet

@@ -36,6 +36,19 @@ final class StoreShots: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
     }
 
+    // Tap a wrapped input until the software keyboard is up (typeText needs keyboard focus).
+    func focus(_ e: XCUIElement) {
+        for dx in [0.3, 0.5, 0.15] {
+            e.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.6)).tap()
+            if app.keyboards.firstMatch.waitForExistence(timeout: 4) {
+                return
+            }
+        }
+        let tf = app.textFields.firstMatch
+        if tf.exists { tf.tap() }
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 4)
+    }
+
     func back() {
         let b = app.buttons.matching(NSPredicate(format: "identifier CONTAINS[c] 'back'")).firstMatch
         if b.waitForExistence(timeout: 3) && b.isHittable {
@@ -67,7 +80,7 @@ final class StoreShots: XCTestCase {
         continueAfterFailure = true
         app = XCUIApplication(bundleIdentifier: "io.smartsetter.chat")
         app.launchEnvironment["TZ"] = "America/New_York"
-        app.launch()
+        app.activate()
 
         // 1. login screen (the app connects to chat.smartsetter.io by itself). The inputs are wrapped:
         // XCUITest sees "Other" elements labelled "Email or Username" / "<icon>, Password".
@@ -76,12 +89,10 @@ final class StoreShots: XCTestCase {
         sleep(3)
         shot("0-login")
 
-        user.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        sleep(1)
+        focus(user)
         app.typeText(env["SHOTS_USER"] ?? "")
         let pw = app.descendants(matching: .other).matching(NSPredicate(format: "label ENDSWITH 'Password'")).firstMatch
-        pw.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
-        sleep(1)
+        focus(pw)
         app.typeText(env["SHOTS_PASSWORD"] ?? "")
         sleep(1)
         let signIn = el("login_form.signin.button")
