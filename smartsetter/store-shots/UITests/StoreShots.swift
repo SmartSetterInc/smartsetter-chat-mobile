@@ -41,33 +41,35 @@ final class StoreShots: XCTestCase {
     // and typeText fails. Put the text on the shared pasteboard instead and use the edit menu's Paste.
     func enter(_ e: XCUIElement, _ text: String, _ tag: String) {
         UIPasteboard.general.string = text
-        e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
+        let at = e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6))
+        at.tap()
         sleep(2)
         shot("dbg-\(tag)-focus")
+        // The edit-menu "Paste" (second tap on the focused empty field, or a long press) works on iPhone and
+        // iPad; the iPad keyboard bar's own Paste button did not fill the field.
+        let callout = NSPredicate(format: "label == 'Paste' AND NOT (identifier CONTAINS 'assistantPaste')")
         for attempt in 0..<3 {
-            let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Paste'")).firstMatch
+            if attempt == 0 { at.tap() } else { at.press(forDuration: 1.2) }
+            let paste = app.descendants(matching: .any).matching(callout).firstMatch
             if paste.waitForExistence(timeout: 3) {
                 paste.tap()
                 sleep(1)
                 return
             }
-            // second tap on a focused empty field shows the edit menu; a long press as fallback
-            if attempt == 0 {
-                e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
-            } else {
-                e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).press(forDuration: 1.2)
-            }
-            sleep(1)
         }
-        shot("dbg-\(tag)-no-paste")
-        // last resort: software keyboard typing
-        if app.keyboards.firstMatch.exists { app.typeText(text) }
+        shot("dbg-\(tag)-no-callout")
+        let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Paste'")).firstMatch
+        if bar.exists { bar.tap(); sleep(1) }
+    }
+
+    func hit(_ e: XCUIElement) {
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     func back() {
         let b = app.buttons.matching(NSPredicate(format: "identifier CONTAINS[c] 'back'")).firstMatch
-        if b.waitForExistence(timeout: 3) && b.isHittable {
-            b.tap()
+        if b.waitForExistence(timeout: 3) {
+            hit(b)
         } else {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
             start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
@@ -78,13 +80,13 @@ final class StoreShots: XCTestCase {
     func openChannel(_ name: String) -> Bool {
         let item = el(".channel_item.\(name)")
         if item.waitForExistence(timeout: 10) {
-            item.tap()
+            hit(item)
             sleep(5)
             return true
         }
         let l = labeled(name)
         if l.waitForExistence(timeout: 3) {
-            l.tap()
+            hit(l)
             sleep(5)
             return true
         }
@@ -132,7 +134,7 @@ final class StoreShots: XCTestCase {
             // 4. thread
             let replies = el("reply_count")
             if replies.waitForExistence(timeout: 8) {
-                replies.tap()
+                hit(replies)
                 sleep(5)
                 shot("3-thread")
                 back()
@@ -148,7 +150,7 @@ final class StoreShots: XCTestCase {
         // 6. AI assistant DM
         let ai = labeled("SmartSetter AI")
         if ai.waitForExistence(timeout: 5) {
-            ai.tap()
+            hit(ai)
             sleep(5)
             shot("5-ai")
             if prefix == "iphone" { back() }

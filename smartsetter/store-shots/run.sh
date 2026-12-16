@@ -37,7 +37,9 @@ defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || 
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl ui "$UDID" appearance light || true
-xcrun simctl status_bar "$UDID" override --time 9:58 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+# 9:58 AM on today's New York date (the demo posts are this morning, New York time)
+SB_TIME=$(TZ=America/New_York python3 -c 'import datetime; print(datetime.datetime.now().astimezone().strftime("%Y-%m-%dT09:58:00%z"))')
+xcrun simctl status_bar "$UDID" override --time "$SB_TIME" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
 if command -v applesimutils >/dev/null; then
   applesimutils --byId "$UDID" --bundle "$BUNDLE" --setPermissions notifications=YES,photos=YES,camera=YES,microphone=YES || true
