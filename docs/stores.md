@@ -60,6 +60,12 @@ submit.
 
 ## Apple
 
+**Dec 2026: SmartSetter Inc already has the Apple Developer account (Adam Alexander). Skip step 1; Adam
+does steps 2-6 in that account (Account Holder for the Developer ID certificate and the first API access
+request, Admin for the rest). The step-by-step PDF, listing text, screenshots and review notes are in
+the Apple submission package (/root/sschat-apple-package on the Hermes host). The APNs key reaches the
+server through the "APNs key handoff" workflow (encrypted), never by email or chat.**
+
 ### 1. Apple Developer Program, Organization ($99 USD a year)
 
 1. developer.apple.com/programs/enroll -> Start your enrollment, signed in with the company Apple
@@ -94,7 +100,7 @@ To make them by hand instead: developer.apple.com -> Identifiers -> + -> App IDs
 | Bundle id | Capabilities |
 | --- | --- |
 | `io.smartsetter.chat` | Push Notifications, App Groups (`group.io.smartsetter.chat`), iCloud (iCloud Documents, container `iCloud.io.smartsetter.chat`), Communication Notifications, Access Wi-Fi Information |
-| `io.smartsetter.chat.MattermostShare` (share extension) | App Groups (`group.io.smartsetter.chat`) |
+| `io.smartsetter.chat.MattermostShare` (share extension) | App Groups (`group.io.smartsetter.chat`), Access Wi-Fi Information |
 | `io.smartsetter.chat.NotificationService` (notification service) | App Groups (`group.io.smartsetter.chat`) |
 
 ### 5. App Store Connect: the app record
@@ -327,7 +333,8 @@ Managed Google Play only if the app should be staff-only.
 >
 > Based on the open-source Mattermost mobile app.
 
-- **Support URL**: https://chat.smartsetter.io (help: admin@smartsetter.io)
+- **Support URL**: https://chat.smartsetter.io (the page lists admin@smartsetter.io; /support and /help are NOT
+  pages, they fall into the web app)
 - **Marketing URL**: https://chat.smartsetter.io
 - **Privacy policy URL**: https://chat.smartsetter.io/privacy
 - **Copyright**: 2026 SmartSetter Inc
