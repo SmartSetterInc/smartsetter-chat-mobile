@@ -173,12 +173,16 @@ const themeTypeMap: ThemeTypeMap = {
 // setThemeDefaults will set defaults on the theme for any unset properties.
 export function setThemeDefaults(theme: ExtendedTheme): Theme {
     const themes = Preferences.THEMES as Record<ThemeKey, ExtendedTheme>;
-    const defaultTheme = themes.denim;
+
+    // SmartSetter: the server's "SmartSetter" theme carries its own colours; use them (built-in copy only
+    // fills gaps), so a palette change on the server reaches the app without an app update.
+    const isSmartSetter = theme.type === 'SmartSetter';
+    const defaultTheme = isSmartSetter ? themes.smartsetter : themes.denim;
 
     const processedTheme = {...theme};
 
     // If this is a system theme, return the source theme object matching the theme preference type
-    if (theme.type && theme.type !== 'custom' && Object.keys(themeTypeMap).includes(theme.type)) {
+    if (theme.type && theme.type !== 'custom' && !isSmartSetter && Object.keys(themeTypeMap).includes(theme.type)) {
         return Preferences.THEMES[themeTypeMap[theme.type]];
     }
 

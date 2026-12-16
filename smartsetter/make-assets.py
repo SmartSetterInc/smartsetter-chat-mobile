@@ -14,7 +14,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'smartsetter')
 LOGO = Image.open(os.path.join(SRC, 'logo512.png')).convert('RGBA')
-AUBERGINE = (97, 31, 105)  # #611f69, buttons/links, splash background
+AUBERGINE = (20, 19, 46)  # navy #14132e (Dec 2026 brand; name kept), splash background
 
 IOS = os.path.join(ROOT, 'ios', 'Mattermost', 'Images.xcassets')
 RES = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
@@ -120,7 +120,7 @@ def ios_splash():
         icon.alpha_composite(logo, ((icon.size[0] - logo.size[0]) // 2, (icon.size[1] - logo.size[1]) // 2))
         for dark in ('', '_Dark'):
             save(icon, os.path.join(folder, f'SplashIcon{dark}{suffix}.png'))
-    # Launch screen background colour (light and dark) = aubergine
+    # Launch screen background colour (light and dark) = navy #14132e
     cs = os.path.join(IOS, 'SplashBackgroundColor.colorset', 'Contents.json')
     data = json.load(open(cs))
     for c in data['colors']:
@@ -162,7 +162,7 @@ def android_splash():
         path = os.path.join(RES, values, 'colors.xml')
         text = open(path).read()
         import re
-        text = re.sub(r'<color name="splashscreen_bg">#[0-9A-Fa-f]+</color>', '<color name="splashscreen_bg">#611F69</color>', text)
+        text = re.sub(r'<color name="splashscreen_bg">#[0-9A-Fa-f]+</color>', '<color name="splashscreen_bg">#14132E</color>', text)
         open(path, 'w').write(text)
 
 
