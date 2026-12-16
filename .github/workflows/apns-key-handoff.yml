@@ -1,0 +1,53 @@
+name: APNs key handoff
+
+# Moves the Apple push key (APNs .p8) from GitHub secrets to the chat server WITHOUT email/chat and
+# without giving this public repo any access to the server: the job encrypts the key with the
+# PUBLIC key in smartsetter/handoff-public.pem (RSA-OAEP + AES-256) and keeps only the encrypted
+# blob as a 1-day artifact. Only the matching private key (kept by Kai, never in GitHub) can open it;
+# Kai then installs it on the chat server (/opt/sschat/push-proxy/keys/apns.p8 + .env).
+# Secrets: APNS_KEY_P8_BASE64 (base64 of AuthKey_XXXXXXXXXX.p8, or the .p8 text), APNS_KEY_ID,
+# APPLE_TEAM_ID. Nothing secret is printed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: encrypt the APNs key for the server
+        env:
+          APNS_KEY_P8_BASE64: ${{ secrets.APNS_KEY_P8_BASE64 }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          W="$RUNNER_TEMP/h"; mkdir -p "$W/in" out
+          [ -n "$APNS_KEY_P8_BASE64" ] || { echo "::error::secret APNS_KEY_P8_BASE64 is missing"; exit 1; }
+          [[ "$APNS_KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APNS_KEY_ID must be the 10-character Key ID"; exit 1; }
+          [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID must be the 10-character Team ID"; exit 1; }
+          if printf '%s' "$APNS_KEY_P8_BASE64" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$APNS_KEY_P8_BASE64" > "$W/in/apns.p8"
+          else
+            printf '%s' "$APNS_KEY_P8_BASE64" | tr -d ' \r\n' | base64 --decode > "$W/in/apns.p8"
+          fi
+          openssl pkey -in "$W/in/apns.p8" -noout 2>/dev/null || { echo "::error::APNS_KEY_P8_BASE64 is not a .p8 private key"; exit 1; }
+          openssl pkey -in "$W/in/apns.p8" -text -noout 2>/dev/null | grep -q "prime256v1\|P-256" || { echo "::error::not an Apple APNs key (expected EC P-256)"; exit 1; }
+          printf 'APNS_KEY_ID=%s\nAPPLE_TEAM_ID=%s\n' "$APNS_KEY_ID" "$APPLE_TEAM_ID" > "$W/in/ids.env"
+          tar -C "$W/in" -czf "$W/key.tgz" apns.p8 ids.env
+          openssl rand -hex 32 > "$W/pass"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass file:"$W/pass" -in "$W/key.tgz" -out out/apns-key.tgz.enc
+          openssl pkeyutl -encrypt -pubin -inkey smartsetter/handoff-public.pem -pkeyopt rsa_padding_mode:oaep \
+            -pkeyopt rsa_oaep_md:sha256 -in "$W/pass" -out out/apns-key.pass.enc
+          rm -rf "$W"
+          ls -la out
+          echo "### APNs key encrypted for the server (Key ID $APNS_KEY_ID, team $APPLE_TEAM_ID). Tell Kai: done." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apns-key-encrypted
+          path: out/*
+          retention-days: 1
