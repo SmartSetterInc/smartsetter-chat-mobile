@@ -14,10 +14,38 @@ adb shell settings put global animator_duration_scale 0
 # Chrome (used for "Continue with Google") must not show its first-run screens on the emulator
 adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
 adb shell am set-debug-app --persistent com.android.chrome || true
+# A freshly booted CI emulator often shows "Pixel Launcher isn't responding" over the app: hide
+# system error dialogs and give the launcher time to settle before opening the app
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure anr_show_background 0 || true
+sleep 45
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb install -r -g "$APK" || exit 1
+adb shell dumpsys package $PKG | grep -E "versionName|versionCode|minSdk" | head -3 | tee "$OUT/android-package.txt"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 8
+# Close an ANR dialog ("... isn't responding") if one is up: tap "Wait" so nothing gets killed
+close_anr() {
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/anr.xml >/dev/null 2>&1 && adb pull /sdcard/anr.xml /tmp/anr.xml >/dev/null 2>&1 || return 0
+    grep -q "isn't responding" /tmp/anr.xml || return 0
+    python3 - /tmp/anr.xml > /tmp/anr-xy <<'EOF' || return 0
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8').read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    if 'text="Wait"' in n:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        sys.exit(0)
+sys.exit(1)
+EOF
+    read -r WX WY < /tmp/anr-xy && adb shell input tap "$WX" "$WY" && echo "closed an ANR dialog (Wait)"
+    sleep 3
+  done
+}
+close_anr
 adb exec-out screencap -p > "$OUT/android-1-start.png"
 ok=0
 for i in $(seq 1 24); do
@@ -27,6 +55,7 @@ for i in $(seq 1 24); do
   if grep -q "Log in to SmartSetter Chat" "$OUT/android-ui.xml"; then ok=1; break; fi
 done
 sleep 3
+close_anr
 adb exec-out screencap -p > "$OUT/android-2-login.png"
 adb logcat -d -t 400 '*:W' > "$OUT/android-logcat.txt" 2>/dev/null || true
 if [ "$ok" != 1 ]; then

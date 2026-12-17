@@ -1,0 +1,63 @@
+name: android emulator check
+
+# Re-tests an APK that a finished "build" run produced, without rebuilding it: downloads the
+# `android` artifact of that run, checks its sha256 (the file we publish on /downloads), installs it on
+# an Android 14 emulator, opens it and screenshots the SmartSetter Chat sign-in. Never signs in.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Run id of a green "build" run (has the android artifact)'
+        required: true
+      apk_sha256:
+        description: 'Expected sha256 of the APK (optional; fails on mismatch)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  emulator:
+    name: Android emulator install + sign-in screen
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: out
+      - name: APK checksum
+        env:
+          WANT: ${{ inputs.apk_sha256 }}
+        run: |
+          APK=$(ls out/*.apk | head -1)
+          GOT=$(sha256sum "$APK" | cut -d' ' -f1)
+          echo "$APK sha256 $GOT"
+          if [ -n "$WANT" ] && [ "$WANT" != "$GOT" ]; then echo "::error::sha256 mismatch (want $WANT)"; exit 1; fi
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: emulator, install, open, screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash smartsetter/ci-android-emu.sh "$(ls out/*.apk | head -1)" screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-android-check
+          path: screenshots/*
+          retention-days: 30
